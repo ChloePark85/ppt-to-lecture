@@ -89,6 +89,67 @@ end tell
             pass
 
 
+def convert_with_libreoffice(pptx_path, output_dir):
+    """Convert PPTX to images using LibreOffice headless + pdftoppm/pdf2image."""
+    import shutil
+
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        return None, "LibreOffice not found"
+
+    abs_pptx = os.path.abspath(pptx_path)
+    abs_output = os.path.abspath(output_dir)
+    os.makedirs(abs_output, exist_ok=True)
+
+    try:
+        # Convert PPTX to PDF
+        result = subprocess.run(
+            [soffice, "--headless", "--norestore", "--convert-to", "pdf",
+             "--outdir", abs_output, abs_pptx],
+            capture_output=True, text=True, timeout=120,
+            env={**os.environ, "HOME": "/tmp/libre_home"},
+        )
+
+        pdf_name = os.path.splitext(os.path.basename(abs_pptx))[0] + ".pdf"
+        pdf_path = os.path.join(abs_output, pdf_name)
+
+        if not os.path.exists(pdf_path):
+            return None, f"PDF not created: {result.stderr}"
+
+        # Convert PDF to images using pdftoppm
+        pdftoppm = shutil.which("pdftoppm")
+        if pdftoppm:
+            subprocess.run(
+                [pdftoppm, "-png", "-r", "150", pdf_path,
+                 os.path.join(abs_output, "slide")],
+                check=True, capture_output=True, timeout=120,
+            )
+        else:
+            return None, "pdftoppm not found"
+
+        # Read generated images
+        png_files = sorted(glob.glob(os.path.join(abs_output, "slide-*.png")))
+        if not png_files:
+            return None, "No images generated from PDF"
+
+        images = {}
+        for i, png_path in enumerate(png_files):
+            slide_num = i + 1
+            with open(png_path, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode("utf-8")
+            images[f"slide-{slide_num}"] = f"data:image/png;base64,{b64}"
+
+        # Cleanup PDF
+        os.unlink(pdf_path)
+
+        return images, None
+
+    except subprocess.TimeoutExpired:
+        return None, "LibreOffice conversion timed out"
+    except Exception as e:
+        return None, str(e)
+
+
 def convert_with_pillow(pptx_path, output_dir):
     """Fallback: Render slides using python-pptx + Pillow (text only)."""
     from pptx import Presentation
@@ -187,9 +248,15 @@ def main():
     images, error = convert_with_keynote(pptx_path, output_dir)
     method = "keynote"
 
+    # Fallback to LibreOffice (Linux/Docker)
+    if images is None:
+        print(f"Keynote failed ({error}), trying LibreOffice", file=sys.stderr)
+        images, error = convert_with_libreoffice(pptx_path, output_dir)
+        method = "libreoffice"
+
     # Fallback to Pillow rendering
     if images is None:
-        print(f"Keynote failed ({error}), falling back to Pillow", file=sys.stderr)
+        print(f"LibreOffice failed ({error}), falling back to Pillow", file=sys.stderr)
         images, error = convert_with_pillow(pptx_path, output_dir)
         method = "pillow-fallback"
 

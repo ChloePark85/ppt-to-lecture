@@ -13,6 +13,7 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 // Find ffmpeg path
 async function findFfmpeg(): Promise<string> {
   const paths = [
+    '/usr/bin/ffmpeg',
     '/usr/local/Cellar/ffmpeg/8.0.1_4/bin/ffmpeg',
     '/usr/local/bin/ffmpeg',
     '/opt/homebrew/bin/ffmpeg',

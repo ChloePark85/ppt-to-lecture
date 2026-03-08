@@ -9,6 +9,7 @@ const execAsync = promisify(exec);
 
 async function findFfmpeg(): Promise<string> {
   const paths = [
+    '/usr/bin/ffmpeg',
     '/usr/local/Cellar/ffmpeg/8.0.1_4/bin/ffmpeg',
     '/usr/local/bin/ffmpeg',
     '/opt/homebrew/bin/ffmpeg',
