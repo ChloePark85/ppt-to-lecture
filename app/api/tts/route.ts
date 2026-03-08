@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+function getOpenAI() {
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 const OPENAI_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'] as const;
 
@@ -48,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     // Default: OpenAI TTS
     const selectedVoice = OPENAI_VOICES.includes(voice) ? voice : 'nova';
-    const response = await openai.audio.speech.create({
+    const response = await getOpenAI().audio.speech.create({
       model: 'tts-1',
       voice: selectedVoice,
       input: text.trim(),

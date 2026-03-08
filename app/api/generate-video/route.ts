@@ -8,7 +8,9 @@ import { v4 as uuidv4 } from 'uuid';
 const execAsync = promisify(exec);
 import OpenAI from 'openai';
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+function getOpenAI() {
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 // Find ffmpeg path
 async function findFfmpeg(): Promise<string> {
@@ -29,7 +31,7 @@ async function findFfmpeg(): Promise<string> {
 }
 
 async function generateTTS(text: string, outputPath: string): Promise<void> {
-  const response = await openai.audio.speech.create({
+  const response = await getOpenAI().audio.speech.create({
     model: 'tts-1',
     voice: 'nova',
     input: text.trim(),

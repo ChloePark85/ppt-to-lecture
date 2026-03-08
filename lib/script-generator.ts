@@ -1,9 +1,9 @@
 import OpenAI from 'openai';
 import { Slide } from './types';
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+function getOpenAI() {
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 export async function generateScriptForSlide(
   slide: Slide,
@@ -60,7 +60,7 @@ Please generate a script that:
 Generate the script in Korean. Remember: ${slidePosition === 'first' ? 'Include greeting' : 'NO greeting or introduction'}
 `;
 
-    const response = await openai.chat.completions.create({
+    const response = await getOpenAI().chat.completions.create({
       model: 'gpt-4',
       messages: [
         {
